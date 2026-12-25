@@ -1,0 +1,181 @@
+VOZES DA RESISTÊNCIA E DA REVOLUÇÃO
+Documentação de operação, segurança e implantação
+
+1. VISÃO GERAL
+
+Portal jornalístico independente em HTML5, CSS3, JavaScript, React, Node.js e SQLite.
+O servidor é único e não depende de ChatGPT, OpenAI ou outros serviços proprietários.
+Dados persistentes ficam em dados/vozes.sqlite e dados/media.
+O frontend compilado está em public/app.js. Edite app.jsx e execute npm run build.
+
+2. ACESSOS
+
+Portal público:       http://localhost:3000/
+Área administrativa:  http://localhost:3000/ceo
+Colunistas:           http://localhost:3000/login
+Painel autenticado:   http://localhost:3000/painel
+
+CEO exclusivo:
+E-mail: julioaguiarpt@gmail.com
+Nome: Julio Aguiar
+Cargo: CEO e Administrador Geral
+
+O proprietário pode criar, editar, suspender, reativar e arquivar colunistas.
+Colunistas só acessam as próprias matérias e perfil. Permissões são validadas no servidor.
+
+3. SENHA INICIAL E RECUPERAÇÃO
+
+Na primeira instalação, configure CEO_INITIAL_PASSWORD no ambiente. A senha deve ter
+11 a 128 caracteres. Ela é transformada em hash scrypt e nunca é gravada em texto puro.
+O servidor cria somente a conta exclusiva do proprietário.
+
+Exemplo local:
+copie .env.example para .env
+preencha CEO_INITIAL_PASSWORD
+execute INICIAR-WINDOWS.bat ou ./INICIAR.sh
+
+Se o banco já contém o CEO, a variável não substitui a senha existente.
+Para recuperação segura do CEO, configure CEO_RECOVERY_KEY no ambiente, reinicie e use
+"Esqueci minha senha" na página /ceo. O código deve ser entregue somente ao proprietário.
+O acesso de colunistas é redefinido pelo CEO no painel.
+
+Nunca envie .env, dados/vozes.sqlite ou dados/media para repositórios públicos.
+
+4. EXECUTAR LOCALMENTE
+
+Instale Node.js 24 LTS.
+Windows: execute INICIAR-WINDOWS.bat.
+Linux/macOS: execute ./INICIAR.sh.
+Sem .env, o servidor usa localhost:3000 e o banco dados/vozes.sqlite.
+
+Para recompilar o frontend:
+npm ci
+npm run build
+
+5. VARIÁVEIS DE AMBIENTE
+
+PORT=3000
+HOST=127.0.0.1
+ORIGIN=http://localhost:3000
+DATA_DIR=dados
+CEO_INITIAL_PASSWORD=senha-forte-de-11-a-128
+CEO_RECOVERY_KEY=codigo-de-recuperacao
+TRUST_PROXY=0
+
+ORIGIN deve ser exatamente o endereço do navegador, sem barra final.
+Em produção, use HTTPS e HOST=0.0.0.0 atrás de proxy.
+TRUST_PROXY=1 somente quando o proxy substitui X-Real-IP e a porta interna não é pública.
+
+6. PAINEL DO CEO
+
+O painel contém visão geral, matérias, nova matéria, colunistas, categorias,
+biblioteca, urgentes, destaques, comentários, enquetes, publicidade, anunciantes,
+newsletter, mensagens, financeiro, estatísticas, histórico, configurações,
+segurança, backup, minha conta e saída.
+
+Indicadores são calculados do banco: total, publicados, rascunhos, agendados,
+colunistas ativos/suspensos, visualizações, receita registrada e pendências.
+Ações administrativas são registradas em activity.
+
+7. MATÉRIAS E PUBLICAÇÃO
+
+Status disponíveis:
+Rascunho, Aguardando revisão, Aprovado, Publicado, Agendado, Recusado e Arquivado.
+
+O CEO define publicação direta, agendamento e aprovação editorial por colunista.
+Limites semanais e mensais são aplicados no servidor. O contador é real.
+O editor possui título, subtítulo, resumo, categoria, tipo, autor automático, tags,
+capa, créditos, legenda, blocos, formatação, links, imagens, carrossel, vídeo,
+áudio, botões, anúncios, YouTube seguro, SEO, agendamento e pré-visualização.
+Versões de matéria são gravadas em post_versions.
+
+8. FINANCEIRO E ANÚNCIOS
+
+O CEO registra receitas e despesas, mensalidades, vencimentos e relatórios.
+O CSV da newsletter é exportado pelo painel.
+Pagamentos bancários não são simulados. Integração externa de pagamento fica pendente
+porque exige credenciais e contrato com o provedor escolhido.
+
+Anunciantes têm empresa, banner, destino, posição, período, valor, ativações,
+visualizações e cliques. Métricas são registradas no servidor.
+
+9. SEGURANÇA
+
+- Senhas: hash scrypt com sal aleatório.
+- Sessões: cookie HttpOnly, SameSite=Strict, expiração de 12 horas e Secure em HTTPS.
+- CSRF: cabeçalho X-Vozes e validação estrita de origem.
+- Limite de tentativas por IP.
+- Upload: assinatura real do arquivo, limite de 5 MB e extensões permitidas.
+- Permissões: validação no servidor para CEO e colunistas.
+- 2FA: opcional por TOTP para o CEO, configurável no painel Segurança.
+- XSS: CSP, escape do HTML inicial e URLs controladas.
+- Dados pessoais: somente os campos públicos necessários aparecem no portal.
+- Backups: exportação JSON pelo painel e restauração somente pelo CEO.
+
+10. BACKUP E RESTAURAÇÃO
+
+Pare o servidor e copie dados/vozes.sqlite, dados/vozes.sqlite-wal,
+dados/vozes.sqlite-shm e dados/media para uma pasta protegida.
+No painel CEO, Backup permite baixar o JSON completo e restaurar.
+Teste toda restauração em ambiente separado antes de usar em produção.
+
+11. PUBLICAÇÃO EM SERVIDOR
+
+Use Node.js 24, disco persistente e HTTPS. Exemplo com Docker:
+
+docker build -t vozes .
+docker run -d --name vozes --restart unless-stopped \
+  -p 127.0.0.1:3000:3000 \
+  -v vozes-dados:/dados \
+  -e ORIGIN=https://seu-dominio.com.br \
+  -e CEO_RECOVERY_KEY=chave-secreta \
+  vozes
+
+Configure o proxy reverso para encaminhar HTTPS para 127.0.0.1:3000.
+Não exponha a porta interna diretamente. Mantenha dados/ e media fora da raiz pública.
+Defina permissões de escrita para o usuário node no volume.
+
+Migração: pare o processo, copie a pasta dados completa e valide o banco antes de iniciar.
+Não misture dados de instalações diferentes.
+
+12. WHATSAPP
+
+Número padrão: +55 49 99186-9696.
+Mensagem padrão:
+"Olá, Julio! Vim pelo site Vozes da Resistência e da Revolução e gostaria de falar com você."
+
+O botão flutuante aparece em todas as páginas públicas.
+O CEO pode alterar número e mensagem em Configurações.
+
+13. TESTES
+
+Execute node test.js.
+Os testes usam banco temporário separado e cobrem:
+- login do CEO e 2FA;
+- criação, login e alteração de senha de colunista;
+- suspensão e reativação;
+- limites e permissões;
+- criação, edição, publicação, revisão e agendamento;
+- upload;
+- comentários;
+- financeiro e anúncios;
+- backup/restauração;
+- persistência após reiniciar;
+- WhatsApp e responsividade por verificações estáticas.
+
+14. INTEGRAÇÕES EXTERNAS PENDENTES
+
+Não há envio automático de e-mail. Para recuperação por e-mail, contrate um provedor
+SMTP/API e forneça suas credenciais em variáveis de ambiente.
+Não há pagamentos bancários. Para cobranças reais, escolha um provedor e forneça
+chave pública, segredo, webhook e URL de retorno.
+
+15. ESTRUTURA
+
+server.js        servidor HTTP, autenticação, APIs, banco e segurança
+app.jsx          componentes React do portal e painel
+public/app.js    frontend compilado
+public/style.css estilos responsivos
+demo.json        conteúdo demonstrativo opcional
+test.js          testes reais em banco temporário
+dados/           banco e mídia persistentes
