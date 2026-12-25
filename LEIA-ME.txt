@@ -138,6 +138,11 @@ Defina permissões de escrita para o usuário node no volume.
 Migração: pare o processo, copie a pasta dados completa e valide o banco antes de iniciar.
 Não misture dados de instalações diferentes.
 
+Para publicar na Vercel, crie um banco Turso gratuito e configure
+TURSO_DATABASE_URL e TURSO_AUTH_TOKEN no projeto. Configure ORIGIN com a URL
+HTTPS definitiva. O arquivo vercel.json direciona todas as rotas para a função
+serverless; uploads são gravados no banco remoto.
+
 12. WHATSAPP
 
 Número padrão: +55 49 99186-9696.
