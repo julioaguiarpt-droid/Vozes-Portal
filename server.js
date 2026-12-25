@@ -636,7 +636,7 @@ const handler = async (r,res) => {
           u.id, url, "upload."+ext, "image/"+ext, raw.length, now(), remote ? raw : null);
         return json({url});
       }
-      let ip = r.socket.remoteAddress;
+      let ip = r.socket?.remoteAddress || r.headers["x-forwarded-for"]?.split(",")[0] || "unknown";
       if (process.env.TRUST_PROXY === "1" && r.headers["x-real-ip"]) ip = r.headers["x-real-ip"];
       return json(await api(path.slice(5), JSON.parse(raw.toString() || "{}"), u, token, ip, res));
     }
